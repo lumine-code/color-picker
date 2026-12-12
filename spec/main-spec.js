@@ -166,6 +166,23 @@ describe("color-picker", () => {
     expect(select.popup).not.toBeNull();
   });
 
+  it("keeps initial focus and a pending focus-out check independent", async () => {
+    await openAt("#123456", [0, 3]);
+    const session = mainModule.activeSession;
+    const { picker } = session;
+    const initialFocus = spyOn(picker, "focus");
+    const focusCheck = spyOn(document, "hasFocus").and.returnValue(false);
+    if (!picker.element.isConnected) document.body.append(picker.element);
+
+    picker.textInput.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    picker.textInput.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
+    expect(initialFocus).toHaveBeenCalledTimes(1);
+    expect(focusCheck).toHaveBeenCalled();
+    expect(session.isOpen()).toBeTrue();
+  });
+
   jasmine.itWithDocumentFocus(
     "opens Format through a real mouse press without closing its picker",
     async () => {
