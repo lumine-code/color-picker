@@ -111,7 +111,7 @@ describe("color-picker", () => {
     const input = picker.querySelector(".color-picker-text");
     input.getModel().setText("#abcdef");
     await dispatch();
-    assert.ok(overlayDecorations(editor).length === 0);
+    assert.equal(overlayDecorations(editor).length, 0);
     assert.equal(editor.getText(), original);
   });
 
@@ -122,17 +122,17 @@ describe("color-picker", () => {
     assert.equal(lumine.commands.canDispatch(input, "color-picker:toggle-focus"), true);
     await dispatch(input);
     assert.equal(toggle.mock.callCount(), 1);
-    assert.ok(overlayDecorations(editor).length === 0);
+    assert.equal(overlayDecorations(editor).length, 0);
   });
 
   it("Escape and an outside click cancel the session", async () => {
     let picker = await openAt("#123456", [0, 3]);
     picker.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    assert.ok(overlayDecorations(editor).length === 0);
+    assert.equal(overlayDecorations(editor).length, 0);
     picker = await openAt("#123456", [0, 3]);
     assert.notEqual(picker, null);
     document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-    assert.ok(overlayDecorations(editor).length === 0);
+    assert.equal(overlayDecorations(editor).length, 0);
     assert.equal(editor.getText(), "#123456");
   });
 
@@ -261,7 +261,7 @@ describe("color-picker", () => {
     picker.querySelector(".btn-primary").click();
     assert.equal(editor.getText(), "border: rgba(1, 2, 3, 0.5) solid;");
     assert.equal(editor.getCursorBufferPosition().isEqual([0, 26]), true);
-    assert.ok(overlayDecorations(editor).length === 0);
+    assert.equal(overlayDecorations(editor).length, 0);
   });
 
   it("confirms the mini editor through its own command and releases the input registration", async () => {
@@ -353,7 +353,7 @@ describe("color-picker", () => {
   it("closes when the editor buffer changes externally", async () => {
     await openAt("#123456", [0, 3]);
     editor.insertText("x");
-    assert.ok(overlayDecorations(editor).length === 0);
+    assert.equal(overlayDecorations(editor).length, 0);
   });
 
   it("does nothing when dispatched from a mini editor", async () => {

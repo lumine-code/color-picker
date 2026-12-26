@@ -32,7 +32,7 @@ describe("color-picker with no grammar", () => {
     assert.notEqual(session, undefined);
     editor.setGrammar(lumine.grammars.nullGrammar);
     assert.equal(session.closed, true);
-    assert.ok(main.sessions.size === 0);
+    assert.equal(main.sessions.size, 0);
     editor.setGrammar(grammar);
     await main.open(editor, [0, 3]);
     assert.notEqual(main.activeSession, session);

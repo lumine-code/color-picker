@@ -116,7 +116,7 @@ describe("color parsing and serialization", () => {
   it("retains an explicit hue when RGB cannot represent it", () => {
     const gray = parseColor("hsl(120, 0%, 50%)");
     assert.equal(gray.hsv.h, 120);
-    assert.ok(gray.hsv.s === 0);
+    assert.equal(gray.hsv.s, 0);
     assert.equal(serializeColor(gray.color, "hsl", { hsv: gray.hsv }), "hsl(120, 0%, 50%)");
 
     const black = parseColor("hsv(240, 100%, 0%)");

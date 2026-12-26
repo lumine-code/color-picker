@@ -1,4 +1,4 @@
-const { describe, beforeEach, it } = require("node:test");
+const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
 const childProcess = require("node:child_process");
 const path = require("node:path");
@@ -6,8 +6,6 @@ const runParserChild = require("../helpers/parser-child");
 const parser = path.resolve(__dirname, "../../lib/color.js");
 
 describe("Color parser child deadlines", () => {
-  beforeEach(() => {});
-
   it(
     "allows delayed bootstrap while keeping actual padded parsing bounded",
     { timeout: 15000 },
@@ -33,7 +31,7 @@ describe("Color parser child deadlines", () => {
         parser,
       );
       assert.equal(result.error, undefined, result.error?.message);
-      assert.ok(result.status === 0, result.stderr);
+      assert.equal(result.status, 0, result.stderr);
       assert.ok(result.stdout.includes("completed delayed-bootstrap production parser"));
       assert.ok(result.startupMs >= 3200);
       assert.ok(result.executionMs < 3000);

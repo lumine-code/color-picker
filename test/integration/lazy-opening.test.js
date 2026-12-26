@@ -38,7 +38,7 @@ describe("color-picker pending native imports", () => {
 
   it("registers its command before loading color parsers or session constructors", async () => {
     assert.equal(main.runtimePromise, undefined);
-    assert.ok(main.sessions.size === 0);
+    assert.equal(main.sessions.size, 0);
     await open();
     const PickerSession = require("../../lib/picker-session");
     assert.equal(main.activeSession instanceof PickerSession, true);
@@ -52,8 +52,8 @@ describe("color-picker pending native imports", () => {
     await open();
     release();
     await pending;
-    assert.ok(main.sessions.size === 0);
-    assert.ok(main.pendingOpens.size === 0);
+    assert.equal(main.sessions.size, 0);
+    assert.equal(main.pendingOpens.size, 0);
     assert.equal(editor.getText(), "#123456");
     await open();
     assert.equal(main.activeSession.originalText, "#123456");
@@ -80,8 +80,8 @@ describe("color-picker pending native imports", () => {
       cancel(editor);
       release();
       await pending;
-      assert.ok(main.sessions.size === 0);
-      assert.ok(main.pendingOpens.size === 0);
+      assert.equal(main.sessions.size, 0);
+      assert.equal(main.pendingOpens.size, 0);
     });
   }
 
@@ -93,8 +93,8 @@ describe("color-picker pending native imports", () => {
     main = (await lumine.packages.activatePackage("color-picker")).mainModule;
     release();
     await pending;
-    assert.ok(retired.sessions.size === 0);
-    assert.ok(main.sessions.size === 0);
+    assert.equal(retired.sessions.size, 0);
+    assert.equal(main.sessions.size, 0);
     await open();
     assert.equal(main.activeSession.originalText, "#123456");
   });
@@ -108,8 +108,8 @@ describe("color-picker pending native imports", () => {
     pane.activateItem(second);
     release();
     await pending;
-    assert.ok(main.sessions.size === 0);
-    assert.ok(main.pendingOpens.size === 0);
+    assert.equal(main.sessions.size, 0);
+    assert.equal(main.pendingOpens.size, 0);
     assert.equal(pane.getActiveItem(), second);
     second.destroy();
   });
@@ -123,7 +123,7 @@ describe("color-picker pending native imports", () => {
       input.focus();
       release();
       await pending;
-      assert.ok(main.sessions.size === 0);
+      assert.equal(main.sessions.size, 0);
       assert.equal(document.activeElement, input);
     } finally {
       input.remove();
@@ -154,7 +154,7 @@ describe("color-picker pending native imports", () => {
       main.open(editor, [0, 3]),
       (error) => error instanceof Error && error.message === "Held picker import failed",
     );
-    assert.ok(main.pendingOpens.size === 0);
+    assert.equal(main.pendingOpens.size, 0);
     assert.equal(main.runtimePromise, null);
     main.importRuntime.mock.mockImplementation(originalImportRuntime);
     await open();

@@ -40,7 +40,7 @@ describe("Color Picker malformed functional values", () => {
         path.resolve(__dirname, "../../lib/color.js"),
       );
       assert.equal(result.error, undefined, result.error?.message);
-      assert.ok(result.status === 0, result.stderr);
+      assert.equal(result.status, 0, result.stderr);
       assert.ok(result.stdout.includes("completed production parser controls"));
     },
   );
@@ -94,7 +94,7 @@ describe("Color Picker malformed functional values", () => {
           { phase: result.phase, startupMs: result.startupMs, executionMs: result.executionMs },
         );
         assert.equal(result.error, undefined, `${label}: ${result.error?.message}`);
-        assert.ok(result.status === 0, `${label}: ${result.stderr}`);
+        assert.equal(result.status, 0, `${label}: ${result.stderr}`);
         assert.ok(result.stdout.includes("completed padded production parser"), label);
       }
     },
