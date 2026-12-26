@@ -1,3 +1,5 @@
+const { describe, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 
@@ -7,7 +9,7 @@ function pixels(rule, property) {
 }
 
 describe("color-picker package assets", () => {
-  const styles = fs.readFileSync(path.join(__dirname, "..", "styles", "main.css"), "utf8");
+  const styles = fs.readFileSync(path.join(__dirname, "..", "..", "styles", "main.css"), "utf8");
 
   it("centers the range thumbs on their tracks", () => {
     const track = /\.color-picker-hue input::-webkit-slider-runnable-track,[^{]+\{([^}]+)\}/.exec(
@@ -17,8 +19,8 @@ describe("color-picker package assets", () => {
     const trackHeight = pixels(track, "height");
     const thumbHeight = pixels(thumb, "height");
 
-    expect(trackHeight).toBe(8);
-    expect(thumbHeight).toBe(16);
-    expect(pixels(thumb, "margin-top")).toBe((trackHeight - thumbHeight) / 2);
+    assert.equal(trackHeight, 8);
+    assert.equal(thumbHeight, 16);
+    assert.equal(pixels(thumb, "margin-top"), (trackHeight - thumbHeight) / 2);
   });
 });

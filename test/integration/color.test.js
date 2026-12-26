@@ -1,3 +1,12 @@
+const { describe, it } = require("node:test");
+const assert = require("node:assert/strict");
+
+function isCloseTo(actual, expected, precision = 2) {
+  if (actual === null || expected === null) throw new TypeError("Expected numbers");
+  if (Math.abs(expected) === Infinity) return actual === expected;
+  const scale = 10 ** (precision + 1);
+  return Math.round(Math.abs(expected - actual) * scale) <= (10 ** -precision / 2) * scale;
+}
 const {
   colorsEqual,
   hslToRgb,
@@ -6,12 +15,12 @@ const {
   rgbToHsl,
   rgbToHsv,
   serializeColor,
-} = require("../lib/color");
+} = require("../../lib/color");
 
 function expectColor(actual, expected, precision = 5) {
-  expect(actual).not.toBeNull();
+  assert.notEqual(actual, null);
   for (const channel of ["r", "g", "b", "a"]) {
-    expect(actual.color[channel]).toBeCloseTo(expected[channel], precision);
+    assert.ok(isCloseTo(actual.color[channel], expected[channel], precision));
   }
 }
 
@@ -21,9 +30,11 @@ describe("color parsing and serialization", () => {
     for (const unit of ["", "deg", "grad", "rad", "turn"]) {
       for (const sign of ["", "-"]) {
         for (const name of ["hsl", "hsla", "hsv", "hsva"]) {
-          expect(parseColor(`${name}(${sign}${overflow}${unit} 100% 50% / .5)`))
-            .withContext(`${name}/${sign}/${unit}`)
-            .toBeNull();
+          assert.equal(
+            parseColor(`${name}(${sign}${overflow}${unit} 100% 50% / .5)`),
+            null,
+            `${name}/${sign}/${unit}`,
+          );
         }
       }
     }
@@ -31,14 +42,10 @@ describe("color parsing and serialization", () => {
 
   it("rejects finite numbers whose angle conversion overflows", () => {
     const finite = "1" + "0".repeat(307);
-    expect(Number.isFinite(Number(finite))).toBe(true);
+    assert.equal(Number.isFinite(Number(finite)), true);
     for (const unit of ["rad", "turn"]) {
-      expect(parseColor(`hsl(${finite}${unit}, 100%, 50%)`))
-        .withContext(unit)
-        .toBeNull();
-      expect(parseColor(`hsv(-${finite}${unit}, 100%, 50%)`))
-        .withContext(unit)
-        .toBeNull();
+      assert.equal(parseColor(`hsl(${finite}${unit}, 100%, 50%)`), null, unit);
+      assert.equal(parseColor(`hsv(-${finite}${unit}, 100%, 50%)`), null, unit);
     }
   });
 
@@ -52,8 +59,8 @@ describe("color parsing and serialization", () => {
     ]) {
       const parsed = parseColor(`hsl(${hue}, 100%, 50%)`);
       expectColor(parsed, { r: 0, g: 255, b: 0, a: 1 });
-      expect(parsed.hsv.h).toBeCloseTo(120, 5);
-      expect(serializeColor(parsed.color, "hsl")).toBe("hsl(120, 100%, 50%)");
+      assert.ok(isCloseTo(parsed.hsv.h, 120, 5));
+      assert.equal(serializeColor(parsed.color, "hsl"), "hsl(120, 100%, 50%)");
     }
   });
 
@@ -68,14 +75,14 @@ describe("color parsing and serialization", () => {
     expectColor(parseColor("RebeccaPurple"), { r: 102, g: 51, b: 153, a: 1 });
     const transparent = parseColor("transparent");
     expectColor(transparent, { r: 0, g: 0, b: 0, a: 0 });
-    expect(transparent.includeAlpha).toBe(true);
-    expect(transparent.notation).toBe("named");
+    assert.equal(transparent.includeAlpha, true);
+    assert.equal(transparent.notation, "named");
   });
 
   it("does not treat inherited Object properties as named colors", () => {
-    expect(parseColor("constructor")).toBeNull();
-    expect(parseColor("__proto__")).toBeNull();
-    expect(parseColor("toString")).toBeNull();
+    assert.equal(parseColor("constructor"), null);
+    assert.equal(parseColor("__proto__"), null);
+    assert.equal(parseColor("toString"), null);
   });
 
   it("parses RGB channels, percentages, slash alpha, and legacy RGBA", () => {
@@ -108,13 +115,13 @@ describe("color parsing and serialization", () => {
 
   it("retains an explicit hue when RGB cannot represent it", () => {
     const gray = parseColor("hsl(120, 0%, 50%)");
-    expect(gray.hsv.h).toBe(120);
-    expect(gray.hsv.s).toBe(0);
-    expect(serializeColor(gray.color, "hsl", { hsv: gray.hsv })).toBe("hsl(120, 0%, 50%)");
+    assert.equal(gray.hsv.h, 120);
+    assert.ok(gray.hsv.s === 0);
+    assert.equal(serializeColor(gray.color, "hsl", { hsv: gray.hsv }), "hsl(120, 0%, 50%)");
 
     const black = parseColor("hsv(240, 100%, 0%)");
-    expect(black.hsv).toEqual({ h: 240, s: 1, v: 0 });
-    expect(serializeColor(black.color, "hsv", { hsv: black.hsv })).toBe("hsv(240, 100%, 0%)");
+    assert.deepEqual(black.hsv, { h: 240, s: 1, v: 0 });
+    assert.equal(serializeColor(black.color, "hsv", { hsv: black.hsv }), "hsv(240, 100%, 0%)");
   });
 
   it("parses normalized vec3 and vec4 values", () => {
@@ -134,27 +141,29 @@ describe("color parsing and serialization", () => {
       "hsl(0, 101%, 50%)",
       "vec3(1.1, 0, 0)",
     ]) {
-      expect(parseColor(text)).withContext(text).toBeNull();
+      assert.equal(parseColor(text), null, text);
     }
   });
 
   it("serializes each output format with alpha when needed", () => {
     const color = { r: 255, g: 0, b: 127.5, a: 0.5 };
-    expect(serializeColor(color, "hex")).toBe("#ff008080");
-    expect(serializeColor(color, "rgb")).toBe("rgba(255, 0, 128, 0.5)");
-    expect(serializeColor(color, "hsl")).toBe("hsla(330, 100%, 50%, 0.5)");
-    expect(serializeColor(color, "hsv")).toBe("hsva(330, 100%, 100%, 0.5)");
-    expect(serializeColor(color, "vec")).toBe("vec4(1, 0, 0.5, 0.5)");
+    assert.equal(serializeColor(color, "hex"), "#ff008080");
+    assert.equal(serializeColor(color, "rgb"), "rgba(255, 0, 128, 0.5)");
+    assert.equal(serializeColor(color, "hsl"), "hsla(330, 100%, 50%, 0.5)");
+    assert.equal(serializeColor(color, "hsv"), "hsva(330, 100%, 100%, 0.5)");
+    assert.equal(serializeColor(color, "vec"), "vec4(1, 0, 0.5, 0.5)");
   });
 
   it("honors hexadecimal case, abbreviation, and forced alpha settings", () => {
     const color = { r: 170, g: 187, b: 204, a: 1 };
-    expect(serializeColor(color, "hex", { uppercaseHex: true })).toBe("#AABBCC");
-    expect(serializeColor(color, "hex", { abbreviateValues: true })).toBe("#abc");
-    expect(serializeColor(color, "hex", { abbreviateValues: true, forceAlpha: true })).toBe(
+    assert.equal(serializeColor(color, "hex", { uppercaseHex: true }), "#AABBCC");
+    assert.equal(serializeColor(color, "hex", { abbreviateValues: true }), "#abc");
+    assert.equal(
+      serializeColor(color, "hex", { abbreviateValues: true, forceAlpha: true }),
       "#abcf",
     );
-    expect(serializeColor(color, "rgb", { alwaysIncludeAlpha: true })).toBe(
+    assert.equal(
+      serializeColor(color, "rgb", { alwaysIncludeAlpha: true }),
       "rgba(170, 187, 204, 1)",
     );
   });
@@ -163,7 +172,7 @@ describe("color parsing and serialization", () => {
     const source = { r: 18, g: 140, b: 221, a: 0.7 };
     const hsl = rgbToHsl(source);
     const hsv = rgbToHsv(source);
-    expect(colorsEqual({ ...hslToRgb(hsl.h, hsl.s, hsl.l), a: source.a }, source)).toBe(true);
-    expect(colorsEqual({ ...hsvToRgb(hsv.h, hsv.s, hsv.v), a: source.a }, source)).toBe(true);
+    assert.equal(colorsEqual({ ...hslToRgb(hsl.h, hsl.s, hsl.l), a: source.a }, source), true);
+    assert.equal(colorsEqual({ ...hsvToRgb(hsv.h, hsv.s, hsv.v), a: source.a }, source), true);
   });
 });

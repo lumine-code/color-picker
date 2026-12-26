@@ -1,7 +1,9 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const path = require("path");
 const { ipcRenderer } = require("electron");
 
-const packageRoot = path.join(__dirname, "..");
+const packageRoot = path.join(__dirname, "..", "..");
 
 function overlayDecorations(editor) {
   return editor
@@ -24,7 +26,7 @@ describe("color-picker", () => {
   let mainModule;
 
   beforeEach(async () => {
-    jasmine.attachToDOM(lumine.workspace.getElement());
+    globalThis.attachToDOM(lumine.workspace.getElement());
     editor = await lumine.workspace.open();
     editorElement = lumine.views.getView(editor);
     editorElement.focus();
@@ -54,53 +56,53 @@ describe("color-picker", () => {
 
   it("opens an accessible boundary overlay without changing the buffer", async () => {
     const picker = await openAt("color: rgba(10, 20, 30, .5);", [0, 20]);
-    expect(picker).not.toBeNull();
-    expect(picker.getAttribute("role")).toBe("dialog");
-    expect(picker.hasAttribute("data-context-menu-boundary")).toBe(true);
-    expect(mainModule.activeSession.picker.formatSelect.value).toBe("rgb");
-    expect(picker.querySelector(".color-picker-text").getModel().getText()).toBe(
+    assert.notEqual(picker, null);
+    assert.equal(picker.getAttribute("role"), "dialog");
+    assert.equal(picker.hasAttribute("data-context-menu-boundary"), true);
+    assert.equal(mainModule.activeSession.picker.formatSelect.value, "rgb");
+    assert.equal(
+      picker.querySelector(".color-picker-text").getModel().getText(),
       "rgba(10, 20, 30, 0.5)",
     );
-    expect(editor.getText()).toBe("color: rgba(10, 20, 30, .5);");
+    assert.equal(editor.getText(), "color: rgba(10, 20, 30, .5);");
   });
 
   it("uses the detected format instead of the insertion preference", async () => {
     lumine.config.set("color-picker.preferredFormat", "vec");
     const picker = await openAt("color: hsl(120, 100%, 50%);", [0, 18]);
-    expect(mainModule.activeSession.picker.formatSelect.value).toBe("hsl");
-    expect(picker.querySelector(".color-picker-text").getModel().getText()).toBe(
+    assert.equal(mainModule.activeSession.picker.formatSelect.value, "hsl");
+    assert.equal(
+      picker.querySelector(".color-picker-text").getModel().getText(),
       "hsl(120, 100%, 50%)",
     );
   });
 
   it("retains an achromatic HSL hue when saturation is increased", async () => {
     const picker = await openAt("hsl(120, 0%, 50%)", [0, 8]);
-    expect(picker.querySelector(".color-picker-hue input").value).toBe("120");
-    expect(picker.querySelector(".color-picker-text").getModel().getText()).toBe(
+    assert.equal(picker.querySelector(".color-picker-hue input").value, "120");
+    assert.equal(
+      picker.querySelector(".color-picker-text").getModel().getText(),
       "hsl(120, 0%, 50%)",
     );
     picker
       .querySelector(".color-picker-saturation-value")
       .dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-    expect(mainModule.activeSession.picker.color.g).toBeGreaterThan(
-      mainModule.activeSession.picker.color.r,
-    );
-    expect(picker.querySelector(".color-picker-hue input").value).toBe("120");
+    assert.ok(mainModule.activeSession.picker.color.g > mainModule.activeSession.picker.color.r);
+    assert.equal(picker.querySelector(".color-picker-hue input").value, "120");
   });
 
   it("retains an HSV hue and saturation while value is zero", async () => {
     const picker = await openAt("hsv(240, 100%, 0%)", [0, 8]);
-    expect(picker.querySelector(".color-picker-hue input").value).toBe("240");
-    expect(picker.querySelector(".color-picker-text").getModel().getText()).toBe(
+    assert.equal(picker.querySelector(".color-picker-hue input").value, "240");
+    assert.equal(
+      picker.querySelector(".color-picker-text").getModel().getText(),
       "hsv(240, 100%, 0%)",
     );
     picker
       .querySelector(".color-picker-saturation-value")
       .dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
-    expect(mainModule.activeSession.picker.color.b).toBeGreaterThan(
-      mainModule.activeSession.picker.color.r,
-    );
-    expect(picker.querySelector(".color-picker-hue input").value).toBe("240");
+    assert.ok(mainModule.activeSession.picker.color.b > mainModule.activeSession.picker.color.r);
+    assert.equal(picker.querySelector(".color-picker-hue input").value, "240");
   });
 
   it("invoking toggle-focus again cancels without applying", async () => {
@@ -109,29 +111,29 @@ describe("color-picker", () => {
     const input = picker.querySelector(".color-picker-text");
     input.getModel().setText("#abcdef");
     await dispatch();
-    expect(overlayDecorations(editor).length).toBe(0);
-    expect(editor.getText()).toBe(original);
+    assert.ok(overlayDecorations(editor).length === 0);
+    assert.equal(editor.getText(), original);
   });
 
-  it("allows its own input to cancel once through the owning editor scope", async () => {
+  it("allows its own input to cancel once through the owning editor scope", async (t) => {
     const picker = await openAt("#123456", [0, 3]);
     const input = picker.querySelector(".color-picker-text");
-    const toggle = spyOn(mainModule, "toggleFocus").and.callThrough();
-    expect(lumine.commands.canDispatch(input, "color-picker:toggle-focus")).toBe(true);
+    const toggle = t.mock.method(mainModule, "toggleFocus");
+    assert.equal(lumine.commands.canDispatch(input, "color-picker:toggle-focus"), true);
     await dispatch(input);
-    expect(toggle).toHaveBeenCalledTimes(1);
-    expect(overlayDecorations(editor).length).toBe(0);
+    assert.equal(toggle.mock.callCount(), 1);
+    assert.ok(overlayDecorations(editor).length === 0);
   });
 
   it("Escape and an outside click cancel the session", async () => {
     let picker = await openAt("#123456", [0, 3]);
     picker.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    expect(overlayDecorations(editor).length).toBe(0);
+    assert.ok(overlayDecorations(editor).length === 0);
     picker = await openAt("#123456", [0, 3]);
-    expect(picker).not.toBeNull();
+    assert.notEqual(picker, null);
     document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-    expect(overlayDecorations(editor).length).toBe(0);
-    expect(editor.getText()).toBe("#123456");
+    assert.ok(overlayDecorations(editor).length === 0);
+    assert.equal(editor.getText(), "#123456");
   });
 
   it("keeps its owned format popup open through pointer selection", async () => {
@@ -144,48 +146,50 @@ describe("color-picker", () => {
     );
     option.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     option.click();
-    expect(session.isOpen()).toBeTrue();
-    expect(session.picker.format).toBe("hsl");
-    expect(editor.getText()).toBe("#123456");
+    assert.equal(session.isOpen(), true);
+    assert.equal(session.picker.format, "hsl");
+    assert.equal(editor.getText(), "#123456");
   });
 
-  it("preserves Format activation while browser focus briefly passes through the body", async () => {
+  it("preserves Format activation while browser focus briefly passes through the body", async (t) => {
     await openAt("#123456", [0, 3]);
     const session = mainModule.activeSession;
     const select = session.picker.formatSelect;
-    spyOn(document, "hasFocus").and.returnValue(true);
+    t.mock.method(document, "hasFocus", () => true);
     session.picker.focus();
-    const active = spyOnProperty(document, "activeElement", "get").and.returnValue(document.body);
+    const activeElementResult = document.body;
+    const active = t.mock.getter(document, "activeElement", () => activeElementResult);
     session.picker.textInput.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
     await Promise.resolve();
-    expect(session.isOpen()).toBeTrue();
-    active.and.returnValue(select.element);
+    assert.equal(session.isOpen(), true);
+    const mockResult = select.element;
+    active.mock.mockImplementation(() => mockResult);
     select.element.click();
     await new Promise((resolve) => requestAnimationFrame(resolve));
-    expect(session.isOpen()).toBeTrue();
-    expect(select.popup).not.toBeNull();
+    assert.equal(session.isOpen(), true);
+    assert.notEqual(select.popup, null);
   });
 
-  it("keeps initial focus and a pending focus-out check independent", async () => {
+  it("keeps initial focus and a pending focus-out check independent", async (t) => {
     await openAt("#123456", [0, 3]);
     const session = mainModule.activeSession;
     const { picker } = session;
-    const initialFocus = spyOn(picker, "focus");
-    const focusCheck = spyOn(document, "hasFocus").and.returnValue(false);
+    const initialFocus = t.mock.method(picker, "focus", () => {});
+    const focusCheck = t.mock.method(document, "hasFocus", () => false);
     if (!picker.element.isConnected) document.body.append(picker.element);
 
     picker.textInput.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
     picker.textInput.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
     await new Promise((resolve) => requestAnimationFrame(resolve));
 
-    expect(initialFocus).toHaveBeenCalledTimes(1);
-    expect(focusCheck).toHaveBeenCalled();
-    expect(session.isOpen()).toBeTrue();
+    assert.equal(initialFocus.mock.callCount(), 1);
+    assert.ok(focusCheck.mock.callCount() > 0);
+    assert.equal(session.isOpen(), true);
   });
 
-  jasmine.itWithDocumentFocus(
+  globalThis.itWithDocumentFocus(
     "opens Format through a real mouse press without closing its picker",
-    async () => {
+    async (t) => {
       await openAt("#123456", [0, 3]);
       const session = mainModule.activeSession;
       const select = session.picker.formatSelect;
@@ -198,10 +202,8 @@ describe("color-picker", () => {
         Math.round(rect.left + rect.width / 2),
         Math.round(rect.top + rect.height / 2),
       );
-      expect(hit?.closest(".select-box"))
-        .withContext(JSON.stringify(rect.toJSON()))
-        .toBe(select.element);
-      const pressed = jasmine.createSpy("native Format press");
+      assert.equal(hit?.closest(".select-box"), select.element, JSON.stringify(rect.toJSON()));
+      const pressed = t.mock.fn();
       select.element.addEventListener("mousedown", pressed);
       for (const type of ["mouseMove", "mouseDown", "mouseUp"]) {
         await ipcRenderer.invoke("lumine:window", "sendInputEvent", {
@@ -213,43 +215,43 @@ describe("color-picker", () => {
         });
       }
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      expect(pressed).toHaveBeenCalledTimes(1);
-      expect(session.isOpen()).toBeTrue();
-      expect(select.popup).not.toBeNull();
-      expect(editor.getText()).toBe("#123456");
+      assert.equal(pressed.mock.callCount(), 1);
+      assert.equal(session.isOpen(), true);
+      assert.notEqual(select.popup, null);
+      assert.equal(editor.getText(), "#123456");
     },
   );
 
-  it("cancels when focus leaves its owned format popup without committing the draft", async () => {
+  it("cancels when focus leaves its owned format popup without committing the draft", async (t) => {
     await openAt("#123456", [0, 3]);
     const session = mainModule.activeSession;
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const outside = document.createElement("button");
-    jasmine.attachToDOM(outside);
-    spyOn(document, "hasFocus").and.returnValue(true);
+    globalThis.attachToDOM(outside);
+    t.mock.method(document, "hasFocus", () => true);
     await session.picker.formatSelect.open();
     await Promise.resolve();
-    expect(session.isOpen()).toBeTrue();
+    assert.equal(session.isOpen(), true);
     outside.focus();
     await new Promise((resolve) => requestAnimationFrame(resolve));
-    expect(session.isOpen()).toBeFalse();
-    expect(editor.getText()).toBe("#123456");
+    assert.equal(session.isOpen(), false);
+    assert.equal(editor.getText(), "#123456");
   });
 
-  it("preserves its draft when its document loses application focus", async () => {
+  it("preserves its draft when its document loses application focus", async (t) => {
     await openAt("#123456", [0, 3]);
     const session = mainModule.activeSession;
     session.picker.textEditor.setText("#abcdef");
     const outside = document.createElement("button");
-    jasmine.attachToDOM(outside);
+    globalThis.attachToDOM(outside);
     session.picker.focus();
-    spyOn(document, "hasFocus").and.returnValue(false);
+    t.mock.method(document, "hasFocus", () => false);
     outside.focus();
     window.dispatchEvent(new Event("blur"));
     await new Promise((resolve) => requestAnimationFrame(resolve));
-    expect(session.isOpen()).toBeTrue();
-    expect(session.picker.textEditor.getText()).toBe("#abcdef");
-    expect(editor.getText()).toBe("#123456");
+    assert.equal(session.isOpen(), true);
+    assert.equal(session.picker.textEditor.getText(), "#abcdef");
+    assert.equal(editor.getText(), "#123456");
   });
 
   it("applies an edited value and places the cursor after it", async () => {
@@ -257,9 +259,9 @@ describe("color-picker", () => {
     const input = picker.querySelector(".color-picker-text");
     input.getModel().setText("rgba(1, 2, 3, .5)");
     picker.querySelector(".btn-primary").click();
-    expect(editor.getText()).toBe("border: rgba(1, 2, 3, 0.5) solid;");
-    expect(editor.getCursorBufferPosition().isEqual([0, 26])).toBe(true);
-    expect(overlayDecorations(editor).length).toBe(0);
+    assert.equal(editor.getText(), "border: rgba(1, 2, 3, 0.5) solid;");
+    assert.equal(editor.getCursorBufferPosition().isEqual([0, 26]), true);
+    assert.ok(overlayDecorations(editor).length === 0);
   });
 
   it("confirms the mini editor through its own command and releases the input registration", async () => {
@@ -267,12 +269,12 @@ describe("color-picker", () => {
     const picker = await openAt("color: #123456;", [0, 10]);
     const input = picker.querySelector(".color-picker-text");
     const valueEditor = input.getModel();
-    expect(lumine.textEditors.getEditors().length).toBe(baseline + 1);
+    assert.equal(lumine.textEditors.getEditors().length, baseline + 1);
     valueEditor.setText("#abcdef");
     lumine.commands.dispatch(input, "core:confirm");
-    expect(editor.getText()).toBe("color: #abcdef;");
-    expect(valueEditor.isDestroyed()).toBeTrue();
-    expect(lumine.textEditors.getEditors().length).toBe(baseline);
+    assert.equal(editor.getText(), "color: #abcdef;");
+    assert.equal(valueEditor.isDestroyed(), true);
+    assert.equal(lumine.textEditors.getEditors().length, baseline);
   });
 
   it("keeps overflow hue input invalid and leaves the editor untouched until corrected", async () => {
@@ -281,52 +283,52 @@ describe("color-picker", () => {
     const input = picker.querySelector(".color-picker-text");
     const apply = picker.querySelector(".btn-primary");
     input.getModel().setText(`hsl(${"9".repeat(400)}, 100%, 50%)`);
-    expect(input.getAttribute("aria-invalid")).toBe("true");
-    expect(apply.disabled).toBe(true);
+    assert.equal(input.getAttribute("aria-invalid"), "true");
+    assert.equal(apply.disabled, true);
     apply.click();
-    expect(editor.getText()).toBe(original);
-    expect(overlayDecorations(editor).length).toBe(1);
+    assert.equal(editor.getText(), original);
+    assert.equal(overlayDecorations(editor).length, 1);
     input.getModel().setText("hsl(-240deg, 100%, 50%)");
-    expect(apply.disabled).toBe(false);
+    assert.equal(apply.disabled, false);
     apply.click();
-    expect(editor.getText()).toBe("color: hsl(120, 100%, 50%);");
+    assert.equal(editor.getText(), "color: hsl(120, 100%, 50%);");
     editor.undo();
-    expect(editor.getText()).toBe(original);
+    assert.equal(editor.getText(), original);
   });
 
   it("opens insertion mode at an overflow literal without selecting it as a valid color", async () => {
     const original = `color: hsl(${"9".repeat(400)}, 100%, 50%);`;
     const picker = await openAt(original, [0, 12]);
-    expect(mainModule.activeSession.insertion).toBe(true);
-    expect(mainModule.activeSession.originalText).toBe("");
-    expect(picker.querySelector(".color-picker-text").getModel().getText()).toBe("#ff0000");
+    assert.equal(mainModule.activeSession.insertion, true);
+    assert.equal(mainModule.activeSession.originalText, "");
+    assert.equal(picker.querySelector(".color-picker-text").getModel().getText(), "#ff0000");
     await dispatch();
-    expect(editor.getText()).toBe(original);
+    assert.equal(editor.getText(), original);
   });
 
-  it("does not create a buffer edit when an existing literal is unchanged", async () => {
+  it("does not create a buffer edit when an existing literal is unchanged", async (t) => {
     await openAt("#123456", [0, 3]);
-    const change = jasmine.createSpy("change");
+    const change = t.mock.fn();
     const subscription = editor.getBuffer().onDidChangeText(change);
     pickerElement(editor).querySelector(".btn-primary").click();
     subscription.dispose();
-    expect(change).not.toHaveBeenCalled();
-    expect(editor.getText()).toBe("#123456");
+    assert.equal(change.mock.callCount(), 0);
+    assert.equal(editor.getText(), "#123456");
   });
 
   it("inserts the default color and remembers the last confirmed color", async () => {
     let picker = await openAt("value: ", [0, 7]);
-    expect(picker.querySelector(".color-picker-text").getModel().getText()).toBe("#ff0000");
+    assert.equal(picker.querySelector(".color-picker-text").getModel().getText(), "#ff0000");
     const input = picker.querySelector(".color-picker-text");
     input.getModel().setText("rgb(0, 255, 0)");
     picker.querySelector(".btn-primary").click();
-    expect(editor.getText()).toBe("value: rgb(0, 255, 0)");
+    assert.equal(editor.getText(), "value: rgb(0, 255, 0)");
 
     editor.setText("next: ");
     editor.setCursorBufferPosition([0, 6]);
     await dispatch();
     picker = pickerElement(editor);
-    expect(picker.querySelector(".color-picker-text").getModel().getText()).toBe("#00ff00");
+    assert.equal(picker.querySelector(".color-picker-text").getModel().getText(), "#00ff00");
   });
 
   it("uses the last cursor when several cursors exist", async () => {
@@ -334,7 +336,7 @@ describe("color-picker", () => {
     editor.setCursorBufferPosition([0, 1]);
     editor.addCursorAtBufferPosition([0, 11]);
     await dispatch();
-    expect(mainModule.activeSession.originalText).toBe("#00f");
+    assert.equal(mainModule.activeSession.originalText, "#00f");
   });
 
   it("prefers a valid nonempty selection", async () => {
@@ -344,14 +346,14 @@ describe("color-picker", () => {
       [0, 30],
     ]);
     await dispatch();
-    expect(mainModule.activeSession.originalText).toBe("hsl(240, 100%, 50%)");
-    expect(mainModule.activeSession.picker.formatSelect.value).toBe("hsl");
+    assert.equal(mainModule.activeSession.originalText, "hsl(240, 100%, 50%)");
+    assert.equal(mainModule.activeSession.picker.formatSelect.value, "hsl");
   });
 
   it("closes when the editor buffer changes externally", async () => {
     await openAt("#123456", [0, 3]);
     editor.insertText("x");
-    expect(overlayDecorations(editor).length).toBe(0);
+    assert.ok(overlayDecorations(editor).length === 0);
   });
 
   it("does nothing when dispatched from a mini editor", async () => {
@@ -360,7 +362,7 @@ describe("color-picker", () => {
     lumine.workspace.getElement().appendChild(miniElement);
     miniElement.focus();
     await dispatch(miniElement);
-    expect(mainModule.activeSession).toBeNull();
+    assert.equal(mainModule.activeSession, null);
     miniEditor.destroy();
     miniElement.remove();
   });
@@ -371,6 +373,6 @@ describe("color-picker", () => {
     lumine.config.set("color-picker.abbreviateValues", true);
     lumine.config.set("color-picker.alwaysIncludeAlpha", true);
     const picker = await openAt("", [0, 0]);
-    expect(picker.querySelector(".color-picker-text").getModel().getText()).toBe("#F00F");
+    assert.equal(picker.querySelector(".color-picker-text").getModel().getText(), "#F00F");
   });
 });
