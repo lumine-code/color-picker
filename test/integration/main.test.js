@@ -77,6 +77,21 @@ describe("color-picker", () => {
     );
   });
 
+  it("keeps the changing opaque gradient endpoint local to the alpha slider", async () => {
+    const picker = await openAt("rgba(255, 0, 0, .5)", [0, 8]);
+    editorElement.getComponent().updateSync();
+    const hue = picker.querySelector(".color-picker-hue input");
+    const alpha = picker.querySelector(".color-picker-alpha input");
+    const text = picker.querySelector(".color-picker-text");
+    const endpoint = (node) => getComputedStyle(node).getPropertyValue("--color-picker-current");
+    assert.equal(endpoint(alpha), "rgba(255, 0, 0, 1)");
+    hue.value = "120";
+    hue.dispatchEvent(new Event("input", { bubbles: true }));
+    assert.equal(endpoint(alpha), "rgba(0, 255, 0, 1)");
+    assert.equal(endpoint(text), "");
+    assert.equal(text.getModel().getText(), "rgba(0, 255, 0, 0.5)");
+  });
+
   it("retains an achromatic HSL hue when saturation is increased", async () => {
     const picker = await openAt("hsl(120, 0%, 50%)", [0, 8]);
     assert.equal(picker.querySelector(".color-picker-hue input").value, "120");
